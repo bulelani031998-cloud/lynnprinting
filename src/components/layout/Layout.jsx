@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 import Navbar from './Navbar'
 import Footer from './Footer'
 import ContactIcon from '@/components/ui/ContactIcon'
+import { useAuth } from '@/context/AuthContext'
 import { useContact, whatsappUrl } from '@/lib/contact'
+import { isPreviewing, stopPreview } from '@/lib/adminPreview'
 
 function ScrollToTop() {
     const { pathname } = useLocation()
@@ -37,7 +39,30 @@ function WhatsAppButton() {
     )
 }
 
+function BackToDashboard() {
+    const { isAdmin } = useAuth()
+    if (!isAdmin) return null
+
+    return (
+        <Link
+            to="/admin"
+            onClick={stopPreview}
+            className="fixed bottom-6 left-6 z-40 flex items-center gap-2 rounded-full border border-brand/50 bg-surface/90 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-black/40 backdrop-blur transition-colors hover:bg-brand"
+        >
+            ← Back to dashboard
+        </Link>
+    )
+}
+
 export default function Layout() {
+    const { isAdmin, loading } = useAuth()
+    const { pathname } = useLocation()
+
+    // Admins land on the dashboard instead of the home page
+    if (!loading && isAdmin && pathname === '/' && !isPreviewing()) {
+        return <Navigate to="/admin" replace />
+    }
+
     return (
         <div className="flex min-h-screen flex-col bg-ink">
             <ScrollToTop />
@@ -47,6 +72,7 @@ export default function Layout() {
             </main>
             <Footer />
             <WhatsAppButton />
+            <BackToDashboard />
         </div>
     )
 }
